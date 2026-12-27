@@ -54,9 +54,16 @@ window.__ModuleLoader__.load({
       'effortDefault': '默认',
       'effortNone': '该模型未提供推理等级',
       'context': '上下文长度',
-      'sessionContext': '本会话',
+      'sessionContext': '上下文窗口',
       'sessionContextHint': '只影响当前会话，切换对话互不影响',
       'windowFailed': '设置上下文长度失败：{message}',
+      'windowHintDefault': '跟随模型自身窗口，清除本会话的覆盖。适合不确定任务规模，或确实需要模型上限时。',
+      'windowHint128': '轻量 · 短任务：单轮问答、翻译润色、短文档总结、小范围代码修改。上下文越短，注意力越集中，响应更快、成本更低。',
+      'windowHint256': '均衡 · 日常（推荐）：日常多轮对话、单模块或多文件开发、长文阅读与资料整理。在质量、速度与成本之间取平衡。',
+      'windowHint512': '长程 · 重度：跨文件或整库分析、深度研究、长程智能体等需要携带大量原始材料的任务。再往上收益递减，建议配合压缩与检索。',
+      'windowHintScope': '仅作用于当前会话，切换对话互不影响。',
+      'windowDefaultValue': '模型默认 {value}',
+      'windowOverModel': '注意：超过该模型默认窗口（{value}），可能触发提供商超限。',
       'contextUnknown': '未知',
       'selectFailed': '切换模型失败：{message}',
       'reasoningTag': '推理',
@@ -93,9 +100,16 @@ window.__ModuleLoader__.load({
       'effortDefault': 'Default',
       'effortNone': 'This model exposes no reasoning levels',
       'context': 'Context',
-      'sessionContext': 'This session',
+      'sessionContext': 'Context window',
       'sessionContextHint': 'Applies only to this conversation; other sessions keep their own window.',
       'windowFailed': 'Could not set context window: {message}',
+      'windowHintDefault': 'Follow the model\'s own window and clear this conversation\'s override. Use it when the task size is uncertain or you truly need the model ceiling.',
+      'windowHint128': 'Light · short tasks: single-turn Q&A, translation and polish, short-document summaries, small code edits. Shorter context keeps attention focused, responds faster and costs less.',
+      'windowHint256': 'Balanced · everyday (recommended): everyday multi-turn chats, single-module or multi-file work, long reading and research notes. The quality/speed/cost balance point.',
+      'windowHint512': 'Long-running · heavy: cross-file or whole-repo analysis, deep research and long-horizon agents that must carry large original material. Returns diminish beyond this; pair it with compaction and retrieval.',
+      'windowHintScope': 'Applies only to this conversation; other sessions keep their own window.',
+      'windowDefaultValue': 'model default {value}',
+      'windowOverModel': 'Note: this exceeds the model\'s default window ({value}) and may cause a provider overflow error.',
       'contextUnknown': 'Unknown',
       'selectFailed': 'Model switch failed: {message}',
       'reasoningTag': 'Reasoning',
@@ -147,7 +161,10 @@ window.__ModuleLoader__.load({
       'deepseek-account': 'DeepSeek',
       deepseek: 'DeepSeek',
     }
-    const CTX_PRESETS = [131072, 262144, 524288, 1048576]
+    // Decimal values, matching DSH's own ContextMeter formatting (÷1000), so
+    // selecting 256K shows 256K in the composer ring too. Three curated tiers
+    // plus "default = the model's own window".
+    const CTX_PRESETS = [128000, 256000, 512000]
     /** Leading model-name tokens that identify the vendor behind a resold model. */
     const VENDOR_PREFIXES = [
       ['deepseek', 'DeepSeek'], ['moonshot', 'Kimi'], ['kimi', 'Kimi'],
@@ -216,18 +233,14 @@ window.__ModuleLoader__.load({
 
     function fmtTokens(value) {
       if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return ''
-      // Context windows are powers of two in practice: show the exact KiB/MiB
-      // reading (131072 -> 128K, 262144 -> 256K, 1048576 -> 1M) instead of a
-      // decimal-rounded 131K/262K.
-      if (value % 1048576 === 0) return `${value / 1048576}M`
-      if (value % 1024 === 0) return `${value / 1024}K`
-      if (value >= 1000000) {
-        const millions = value / 1000000
-        const text = Number.isInteger(millions) ? String(millions) : millions.toFixed(millions < 10 ? 1 : 0)
-        return `${text.replace(/\.0$/, '')}M`
-      }
-      if (value >= 1000) return `${Math.round(value / 1000)}K`
-      return String(value)
+      // Mirror DSH's ContextMeter formatTokens (decimal K/M, at most one
+      // decimal below 100) so the picker and the composer ring always agree.
+      const scaled = candidate => candidate >= 100
+        ? String(Math.round(candidate))
+        : String(Math.round(candidate * 10) / 10)
+      if (value < 1000) return String(value)
+      if (value < 1000000) return `${scaled(value / 1000)}K`
+      return `${scaled(value / 1000000)}M`
     }
 
     function providerLabel(group) {
@@ -1202,21 +1215,32 @@ window.__ModuleLoader__.load({
             }, effortNameOf(level)))
           }
         }
+        const hasModelDefault = hoverCap !== null && hoverCap.value !== null && hoverCap.value !== undefined
+        const defaultWindowTitle = [
+          t('windowHintDefault'),
+          ...(hasModelDefault ? [t('windowDefaultValue', { value: fmtTokens(hoverCap.value) })] : []),
+          t('windowHintScope'),
+        ].join('\n')
         const ctxChips = [
           h('button', {
             key: 'ctx-default', type: 'button',
             className: `mpp-segBtn${windowOverride === null ? ' mpp-segBtnOn' : ''}`,
             disabled: windowApplying,
-            title: t('sessionContextHint'),
+            title: defaultWindowTitle,
             onClick: () => applySessionWindow(null),
           }, t('effortDefault')),
         ]
         for (const preset of CTX_PRESETS) {
+          const hintKey = preset === 128000 ? 'windowHint128' : preset === 256000 ? 'windowHint256' : 'windowHint512'
+          const lines = [t(hintKey), t('windowHintScope')]
+          if (hasModelDefault && preset > hoverCap.value) {
+            lines.push(t('windowOverModel', { value: fmtTokens(hoverCap.value) }))
+          }
           ctxChips.push(h('button', {
             key: `ctx-${preset}`, type: 'button',
             className: `mpp-segBtn${windowOverride === preset ? ' mpp-segBtnOn' : ''}`,
             disabled: windowApplying,
-            title: t('sessionContextHint'),
+            title: lines.join('\n'),
             onClick: () => applySessionWindow(preset),
           }, fmtTokens(preset)))
         }
