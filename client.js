@@ -69,6 +69,20 @@ window.__ModuleLoader__.load({
       'selectFailed': '切换模型失败：{message}',
       'reasoningTag': '推理',
       'modelsCount': '{count}',
+      'team.title': '智能体团队协作',
+      'team.on': '开启',
+      'team.off': '关闭',
+      'team.label': '开启智能体团队协作',
+      'team.description': '通过共享任务板协调多个智能体的分工与进度，复杂任务表现更佳，token 开销也相应更高。',
+      'team.back': '返回模型列表',
+      'team.pending': '正在保存…',
+      'team.failed': '无法确认智能体团队协作设置已保存，请重试：{message}',
+      'team.defaultFailed': '本次会话已切换，无法确认新会话的默认值是否已保存',
+      'team.confirmTitle': '确认关闭智能体团队协作？',
+      'team.confirmDescription': '对话过程中关闭智能体团队协作，将停止共享任务工具和团队协调指令。',
+      'team.confirmWarning': '关闭后可能影响缓存复用、增加后续 token 用量与开销，并影响当前任务的协作效果。',
+      'team.cancel': '取消',
+      'team.confirmDisable': '确认关闭',
     }
     const en = {
       'trigger.select': 'Select model',
@@ -102,6 +116,20 @@ window.__ModuleLoader__.load({
       'selectFailed': 'Model switch failed: {message}',
       'reasoningTag': 'Reasoning',
       'modelsCount': '{count}',
+      'team.title': 'Agent teamwork',
+      'team.on': 'On',
+      'team.off': 'Off',
+      'team.label': 'Enable agent teamwork',
+      'team.description': 'Coordinate work and progress across agents with a shared task board for better results on complex tasks, with correspondingly higher token costs.',
+      'team.back': 'Back to models',
+      'team.pending': 'Saving…',
+      'team.failed': 'Could not confirm the agent teamwork setting was saved. Try again: {message}',
+      'team.defaultFailed': 'Team mode changed for this session. Could not confirm the default was saved for new sessions.',
+      'team.confirmTitle': 'Disable agent teamwork?',
+      'team.confirmDescription': 'Disabling agent teamwork during a conversation stops the use of shared task tools and team coordination instructions.',
+      'team.confirmWarning': 'Disabling it may affect cache reuse, increase subsequent token usage and costs, and affect collaboration on the current task.',
+      'team.cancel': 'Cancel',
+      'team.confirmDisable': 'Disable',
     }
 
     /* ------------------------------------------------------------------ *
@@ -341,6 +369,8 @@ window.__ModuleLoader__.load({
 .mpp-trigger:focus-visible{box-shadow:0 0 0 2px var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary))}
 .mpp-trigger:disabled{color:var(--dsw-alias-label-dimmed);cursor:default}
 .mpp-triggerIcon{display:var(--dsh-composer-model-icon-display,none);flex:0 0 auto}
+.mpp-teamIcon{display:var(--dsh-composer-model-text-display,contents);flex:0 0 auto;line-height:0}
+.mpp-teamMode:not(:disabled) .mpp-teamIcon,.mpp-teamMode:not(:disabled) .mpp-triggerEffort,.mpp-teamMode:not(:disabled) .mpp-triggerIcon,.mpp-teamMode:not(:disabled) .mpp-chevron{color:var(--dsw-alias-button-info-fill)}
 .mpp-triggerLabel{display:var(--dsh-composer-model-text-display,block);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;animation:mpp-label-in 180ms ease-out}
 .mpp-triggerEffort{display:var(--dsh-composer-model-text-display,block);flex-shrink:1000;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-caption)}
 .mpp-chevron{flex:0 0 auto;color:var(--dsw-alias-label-caption);transition:transform 120ms ease}
@@ -348,10 +378,39 @@ window.__ModuleLoader__.load({
 .mpp-spin{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid var(--dsw-alias-border-l1);border-top-color:var(--dsw-alias-label-secondary);animation:mpp-spin .8s linear infinite;flex:0 0 auto}
 @keyframes mpp-spin{to{transform:rotate(360deg)}}
 .mpp-fallback{padding:0 8px;font-size:12px;color:var(--dsw-alias-label-tertiary)}
+.mpp-optionRow{display:flex;align-items:center;gap:6px;flex:0 0 auto;width:100%;box-sizing:border-box;min-height:30px;margin-top:3px;padding:4px 8px;border:none;border-radius:var(--dsw-radius-md);background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:13px;line-height:20px;text-align:left;cursor:pointer}
+.mpp-optionRow:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}
+.mpp-optionRow:focus-visible{outline:none;box-shadow:0 0 0 2px var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary))}
+.mpp-optionRow:disabled{color:var(--dsw-alias-label-dimmed);cursor:default}
+.mpp-optionLabel{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mpp-optionValue{flex:0 0 auto;font-size:13px;line-height:20px;color:var(--dsw-alias-label-tertiary)}
+.mpp-optionChevron{flex:0 0 auto;color:var(--dsw-alias-label-tertiary)}
 
 /* Menu material: 4px padding, lg radius, prominent elevation, no stroke —
    the same recipe the native dropdowns use. */
-.mpp-panel{position:fixed;z-index:1100;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;width:min(360px,calc(100vw - 24px));min-width:min(240px,calc(100vw - 24px));height:min(176px,calc(100dvh - 24px));padding:4px;border:0;border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);box-shadow:var(--dsw-elevation-prominent);font-size:12px;--dsh-scrollbar-thumb:var(--dsw-alias-scrollbar-bg-l2);--dsh-scrollbar-thumb-hover:var(--dsw-alias-scrollbar-hover-l2)}
+.mpp-panel{position:fixed;z-index:1100;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;width:min(360px,calc(100vw - 24px));min-width:min(240px,calc(100vw - 24px));height:min(210px,calc(100dvh - 24px));padding:4px;border:0;border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);box-shadow:var(--dsw-elevation-prominent);font-size:12px;--dsh-scrollbar-thumb:var(--dsw-alias-scrollbar-bg-l2);--dsh-scrollbar-thumb-hover:var(--dsw-alias-scrollbar-hover-l2)}
+.mpp-panelTeam{height:auto;min-height:158px;padding:8px 8px 10px}
+.mpp-teamPane{display:flex;flex-direction:column;gap:10px;min-width:0;outline:none;animation:mpp-body-in 150ms ease-out}
+.mpp-teamNav{display:flex;align-items:center;gap:4px;min-height:24px}
+.mpp-teamBack{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:22px;height:22px;padding:0;border:0;border-radius:var(--dsw-radius-sm);background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}
+.mpp-teamBack:hover{background:var(--dsw-alias-interactive-bg-hover)}
+.mpp-teamBack:focus-visible{outline:none;box-shadow:0 0 0 2px var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary))}
+.mpp-teamTitle{flex:1 1 auto;min-width:0;font-size:13px;line-height:20px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.mpp-teamRow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mpp-teamLabel{font-size:13px;line-height:20px;color:var(--dsw-alias-label-primary)}
+.mpp-teamSwitch{position:relative;flex:0 0 auto;width:34px;height:20px;padding:0;border:0;border-radius:999px;background:var(--dsw-alias-border-l3,var(--dsw-alias-interactive-bg-hover));cursor:pointer;transition:background-color 160ms ease}
+.mpp-teamSwitchOn{background:var(--dsw-alias-state-business-primary)}
+.mpp-teamSwitch:disabled{opacity:.5;cursor:default}
+.mpp-teamKnob{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform 160ms ease}
+.mpp-teamSwitchOn .mpp-teamKnob{transform:translateX(14px)}
+.mpp-teamDesc{margin:0;font-size:12px;line-height:17px;color:var(--dsw-alias-label-tertiary)}
+.mpp-teamWarn{margin:0;padding:8px 10px;border-radius:var(--dsw-radius-md);background:var(--dsw-alias-interactive-bg-hover-danger);font-size:12px;line-height:17px;color:var(--dsw-alias-label-secondary)}
+.mpp-teamActions{display:flex;justify-content:flex-end;gap:6px}
+.mpp-teamBtn{height:26px;padding:0 10px;border:1px solid var(--dsw-alias-border-l2,var(--dsw-alias-border-l1));border-radius:var(--dsw-radius-sm);background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:12px;line-height:18px;cursor:pointer}
+.mpp-teamBtn:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}
+.mpp-teamBtn:focus-visible{outline:none;box-shadow:0 0 0 2px var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary))}
+.mpp-teamBtn:disabled{opacity:.5;cursor:default}
+.mpp-teamBtnDanger{border-color:transparent;background:var(--dsw-alias-interactive-bg-hover-danger);color:var(--dsw-alias-state-error-primary);font-weight:600}
 .mpp-head{display:flex;align-items:center;flex:0 0 auto;padding:2px 2px 3px}
 .mpp-search{flex:1 1 auto;min-width:0;height:26px;padding:0 7px;border:0;border-radius:var(--dsw-radius-md);background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:12px;line-height:18px;outline:none}
 .mpp-search::placeholder{color:var(--dsw-alias-label-caption)}
@@ -442,6 +501,34 @@ window.__ModuleLoader__.load({
         width: 14, height: 14, viewBox: '0 0 14 14', fill: 'none', 'aria-hidden': true, focusable: false,
       }, h('path', { d: 'M2.6 7.3 5.6 10.2 11.4 4.1', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round' }))
     }
+    function IconChevronRight(props) {
+      return h('svg', {
+        className: props.className, width: 12, height: 12, viewBox: '0 0 12 12', fill: 'none',
+        'aria-hidden': true, focusable: false,
+      }, h('path', { d: 'M4.5 3 7.5 6 4.5 9', stroke: 'currentColor', strokeWidth: 1.3, strokeLinecap: 'round', strokeLinejoin: 'round' }))
+    }
+    function IconChevronLeft(props) {
+      return h('svg', {
+        className: props.className, width: 12, height: 12, viewBox: '0 0 12 12', fill: 'none',
+        'aria-hidden': true, focusable: false,
+      }, h('path', { d: 'M7.5 3 4.5 6 7.5 9', stroke: 'currentColor', strokeWidth: 1.3, strokeLinecap: 'round', strokeLinejoin: 'round' }))
+    }
+    /** Agent teamwork glyph, matching the product icon `agents-outline` from the DSH theme artwork. */
+    function IconAgents(props) {
+      const size = props.size === undefined ? 14 : props.size
+      return h('svg', {
+        className: props.className, width: size, height: size, viewBox: '0 0 16 16', fill: 'none',
+        strokeWidth: 1, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, focusable: false,
+      },
+        h('rect', { x: 2.6, y: 3.35, width: 7.6, height: 5.4, rx: 1.8, stroke: 'currentColor', vectorEffect: 'non-scaling-stroke' }),
+        h('path', { d: 'M6.4 3.35V1.85', stroke: 'currentColor', vectorEffect: 'non-scaling-stroke' }),
+        h('circle', { cx: 5.05, cy: 6.05, r: 0.65, fill: 'currentColor' }),
+        h('circle', { cx: 7.75, cy: 6.05, r: 0.65, fill: 'currentColor' }),
+        h('path', { d: 'M2.15 13.85C2.15 11.45 4 10.45 6.4 10.45C8.8 10.45 10.65 11.45 10.65 13.85', stroke: 'currentColor', vectorEffect: 'non-scaling-stroke' }),
+        h('path', { d: 'M11.95 4.45H12.15C12.9 4.45 13.4 4.95 13.4 5.7V7.5C13.4 8.25 12.9 8.75 12.15 8.75H11.95', stroke: 'currentColor', vectorEffect: 'non-scaling-stroke' }),
+        h('path', { d: 'M11.9 10.95C13.05 11.3 13.8 12.2 13.85 13.85', stroke: 'currentColor', vectorEffect: 'non-scaling-stroke' }),
+      )
+    }
 
     /* ------------------------------------------------------------------ *
      * Picker
@@ -454,16 +541,37 @@ window.__ModuleLoader__.load({
       const load = props.load
       const select = props.select
       const capacity = props.capacity
+      const team = props.team
+      const useProjection = props.useProjection
+      const useSession = props.useSession
+      const useSessions = props.useSessions
 
       const state = useSyncExternalStore(
         useCallback(listener => directory.subscribe(listener), [directory]),
         useCallback(() => directory.getSnapshot(), [directory]),
       )
 
+      // Agent teamwork (DSH 0.4.0) lives beside the model entry in the shipped
+      // root menu. The shadow seat cannot render the shipped child slots (their
+      // declarations belong to the original occupant), so it reads the same
+      // session projections and calls the same remote verb to keep the row and
+      // its settings pane available here.
+      const teamMode = typeof useProjection === 'function' ? useProjection('agentTeam') : undefined
+      const modelSelection = typeof useProjection === 'function' ? useProjection('modelSelection') : undefined
+      const addressedChild = typeof useSession === 'function' ? useSession(snapshot => snapshot.subagent !== null) : false
+      const listedChild = typeof useSessions === 'function'
+        ? useSessions(sessionsState => sessionsState.byId[props.sessionId]?.origin === 'subagent')
+        : false
+      const teamVisible = teamMode !== undefined && teamMode !== null && !addressedChild && !listedChild && props.sessionId !== undefined
+      const teamEnabled = teamVisible && teamMode.enabled === true
+
       const [open, setOpen] = useState(false)
       const [query, setQuery] = useState('')
       const [railId, setRailId] = useState(null)
       const [highlight, setHighlight] = useState(-1)
+      const [view, setView] = useState('picker')
+      const [teamConfirm, setTeamConfirm] = useState(false)
+      const [teamPending, setTeamPending] = useState(false)
       // Index driving the flyout; equals `highlight` for keyboard navigation
       // and follows a mouse hover after the 200ms dwell delay.
       const [flyIndex, setFlyIndex] = useState(-1)
@@ -486,6 +594,7 @@ window.__ModuleLoader__.load({
       const noticeSeq = useRef(0)
       const highlightRef = useRef(0)
       const visibleRef = useRef({ flat: [] })
+      const teamRef = useRef(null)
 
       const groups = useMemo(() => orderGroups(state.groups || []), [state.groups])
 
@@ -689,9 +798,16 @@ window.__ModuleLoader__.load({
 
       useEffect(() => {
         if (!open) return
-        const node = searchRef.current
-        if (node !== null) node.focus()
-      }, [open])
+        const node = view === 'team' ? teamRef.current : searchRef.current
+        if (node !== null && node !== undefined) node.focus()
+      }, [open, view])
+
+      useEffect(() => {
+        if (view === 'team' && !teamVisible) {
+          setView('picker')
+          setTeamConfirm(false)
+        }
+      }, [teamVisible, view])
 
       // Placement is measured, not anchored: the card is portaled to the body, so
       // its fixed coordinates come from the trigger's viewport rect, clamped to
@@ -748,6 +864,8 @@ window.__ModuleLoader__.load({
         if (!open) {
           setPanelBox(null)
           setPanelSettled(false)
+          setView('picker')
+          setTeamConfirm(false)
           return
         }
         // No row starts highlighted: the current model is marked by its check,
@@ -797,12 +915,16 @@ window.__ModuleLoader__.load({
         setDraftDirty(false)
         setNotice(null)
         setApplyFlash(0)
+        setView('picker')
+        setTeamConfirm(false)
         setOpen(true)
       }
 
       const closeMenu = (refocus) => {
         setOpen(false)
         setQuery('')
+        setView('picker')
+        setTeamConfirm(false)
         if (refocus === true) {
           const trigger = triggerRef.current
           if (trigger !== null) trigger.focus()
@@ -875,6 +997,41 @@ window.__ModuleLoader__.load({
           })
       }
 
+      const applyTeamMode = (enabled, onSuccess) => {
+        if (teamPending) return
+        if (team === undefined || team === null || typeof team.setEnabled !== 'function') {
+          showNotice('err', t('team.failed', { message: 'agent teamwork service unavailable' }))
+          return
+        }
+        setTeamPending(true)
+        Promise.resolve()
+          .then(() => team.setEnabled(enabled))
+          .then(warning => {
+            setTeamPending(false)
+            if (warning !== undefined && warning !== null && warning !== '') {
+              showNotice('err', warning)
+              return
+            }
+            if (typeof onSuccess === 'function') onSuccess()
+          }, error => {
+            setTeamPending(false)
+            showNotice('err', t('team.failed', { message: error && error.message !== undefined ? error.message : String(error) }))
+          })
+      }
+
+      const requestTeamMode = enabled => {
+        if (teamPending) return
+        // Match the shipped Agent Teams pane: turning the mode off after a
+        // model was already used in this session asks for confirmation first.
+        // When the projection has not arrived yet, ask instead of risking a
+        // silent disable of a session that already has model history.
+        if (!enabled && (modelSelection === undefined || modelSelection === null || modelSelection.lastUsed !== null)) {
+          setTeamConfirm(true)
+          return
+        }
+        applyTeamMode(enabled)
+      }
+
       const moveHighlight = offset => {
         const length = visibleRef.current.flat.length
         if (length === 0) return
@@ -888,9 +1045,20 @@ window.__ModuleLoader__.load({
         if (event.key === 'Escape') {
           event.preventDefault()
           event.stopPropagation()
+          if (view === 'team') {
+            if (teamConfirm) {
+              setTeamConfirm(false)
+              const node = teamRef.current
+              if (node !== null && node !== undefined) node.focus()
+            } else {
+              setView('picker')
+            }
+            return
+          }
           closeMenu(true)
           return
         }
+        if (view === 'team') return
         const inputRole = event.target instanceof HTMLInputElement ? event.target.getAttribute('data-mpp-input') : null
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
           if (inputRole === 'context') return
@@ -929,7 +1097,14 @@ window.__ModuleLoader__.load({
 
       const renderModelLabel = (group, model, selected) => {
         const display = displayNameOf(model.name, group.id)
-        const badge = model.badge !== undefined && typeof model.badge.text === 'string' ? model.badge.text : undefined
+        let badge
+        if (model.badge !== undefined && model.badge !== null) {
+          const rawBadge = model.badge.text
+          if (typeof rawBadge === 'string') badge = rawBadge
+          else if (rawBadge !== undefined && rawBadge !== null && typeof props.resolveText === 'function') {
+            try { badge = props.resolveText(rawBadge) } catch (error) { badge = undefined }
+          }
+        }
         return h('span', { className: 'mpp-nameText', 'data-provider-id': group.id, 'data-model-id': model.id, title: model.name },
           display.main,
           display.vendor !== undefined ? h('span', { className: 'mpp-vendor', style: { marginLeft: 6 } }, display.vendor) : null,
@@ -953,23 +1128,27 @@ window.__ModuleLoader__.load({
         ? t('trigger.select')
         : [currentProviderName, labelText(currentDisplay) || currentModel.name, effortText, triggerCtx]
           .filter(part => part !== undefined && part !== null && part !== '').join(' · ')
+      const finalTriggerTitle = teamEnabled ? `${triggerTitle} · ${t('team.title')}` : triggerTitle
 
       const trigger = h('button', {
         ref: triggerRef,
         type: 'button',
-        className: 'mpp-trigger',
+        className: `mpp-trigger${teamEnabled ? ' mpp-teamMode' : ''}`,
         disabled: locked,
-        title: triggerTitle,
-        'aria-label': triggerTitle,
+        title: finalTriggerTitle,
+        'aria-label': finalTriggerTitle,
         'aria-haspopup': 'dialog',
         'aria-expanded': open,
         onClick: () => { if (open) closeMenu(false); else openMenu() },
       },
-        h(IconModels, { className: 'mpp-triggerIcon' }),
+        teamEnabled
+          ? h(IconAgents, { className: 'mpp-triggerIcon', size: 16 })
+          : h(IconModels, { className: 'mpp-triggerIcon' }),
         h('span', { key: current === null ? 'none' : `${current.provider}/${current.model}`, className: 'mpp-triggerLabel' },
           currentGroup !== undefined && currentModel !== undefined
             ? renderModelLabel(currentGroup, currentModel, true)
             : (status === 'loading' ? t('trigger.loading') : t('trigger.select'))),
+        teamEnabled ? h('span', { className: 'mpp-teamIcon', 'aria-hidden': true }, h(IconAgents, { size: 14 })) : null,
         effortText !== undefined ? h('span', { className: 'mpp-triggerEffort' }, effortText) : null,
         h(IconChevron, { className: `mpp-chevron${open ? ' mpp-chevronOpen' : ''}` }),
       )
@@ -1110,9 +1289,61 @@ window.__ModuleLoader__.load({
         )
       }
 
+      const showTeamPane = view === 'team' && teamVisible
+      let teamPane = null
+      if (showTeamPane) {
+        const switchDisabled = locked || teamPending
+        const teamBody = teamConfirm
+          ? h(React.Fragment, null,
+            h('div', { className: 'mpp-teamRow' }, h('span', { className: 'mpp-teamTitle' }, t('team.confirmTitle'))),
+            h('p', { className: 'mpp-teamDesc' }, t('team.confirmDescription')),
+            h('p', { className: 'mpp-teamWarn' }, t('team.confirmWarning')),
+            h('div', { className: 'mpp-teamActions' },
+              h('button', {
+                type: 'button', className: 'mpp-teamBtn', disabled: teamPending,
+                onClick: () => {
+                  setTeamConfirm(false)
+                  const node = teamRef.current
+                  if (node !== null && node !== undefined) node.focus()
+                },
+              }, t('team.cancel')),
+              h('button', {
+                type: 'button', className: 'mpp-teamBtn mpp-teamBtnDanger', disabled: teamPending,
+                onClick: () => applyTeamMode(false, () => { setTeamConfirm(false) }),
+              }, t('team.confirmDisable')),
+            ),
+          )
+          : h(React.Fragment, null,
+            h('div', { className: 'mpp-teamRow' },
+              h('span', { className: 'mpp-teamLabel' }, t('team.label')),
+              h('button', {
+                type: 'button',
+                role: 'switch',
+                'aria-checked': teamEnabled,
+                'aria-label': t('team.label'),
+                className: `mpp-teamSwitch${teamEnabled ? ' mpp-teamSwitchOn' : ''}`,
+                disabled: switchDisabled,
+                onClick: () => requestTeamMode(!teamEnabled),
+              }, h('span', { className: 'mpp-teamKnob' })),
+            ),
+            h('p', { className: 'mpp-teamDesc' }, t('team.description')),
+            teamPending ? h('div', { className: 'mpp-muted' }, t('team.pending')) : null,
+          )
+        teamPane = h('div', { ref: teamRef, className: 'mpp-teamPane', tabIndex: -1 },
+          h('div', { className: 'mpp-teamNav' },
+            h('button', {
+              type: 'button', className: 'mpp-teamBack', 'aria-label': t('team.back'), title: t('team.back'),
+              onClick: () => { setView('picker'); setTeamConfirm(false) },
+            }, h(IconChevronLeft, {})),
+            h('span', { className: 'mpp-teamTitle' }, t('team.title')),
+          ),
+          teamBody,
+        )
+      }
+
       const panel = h('div', {
         ref: panelRef,
-        className: `mpp-panel${panelSettled ? ' mpp-animated' : ''}`,
+        className: `mpp-panel${panelSettled ? ' mpp-animated' : ''}${showTeamPane ? ' mpp-panelTeam' : ''}`,
         role: 'dialog',
         'aria-label': t('pickerAria'),
         style: panelBox === null
@@ -1120,48 +1351,67 @@ window.__ModuleLoader__.load({
           : { left: panelBox.left, top: panelBox.top },
         onKeyDown: onPanelKeyDown,
       },
-        h('div', { className: 'mpp-head' },
-          h('input', {
-            ref: searchRef,
-            className: 'mpp-search',
-            type: 'search',
-            'data-mpp-input': 'search',
-            placeholder: t('search'),
-            'aria-label': t('search'),
-            value: query,
-            onChange: event => { setQuery(event.target.value); setHighlight(-1); setFlyIndex(-1) },
-          }),
-        ),
-        h('div', { className: 'mpp-body' },
-          h('div', {
-            className: 'mpp-list scrollable',
-            key: `list:${searching ? 'search' : (activeProviderId || 'all')}`,
-            // Hovering a row (or keyboard-highlighting it) opens the flyout with
-            // that model's options. Leaving the list schedules a short clear so
-            // the pointer can travel into the flyout without closing it.
-            onMouseEnter: cancelLeave,
-            onMouseLeave: scheduleLeave,
-          }, rows),
-          h('div', { className: 'mpp-rail' },
-            groups.map(group => h('button', {
-              key: group.id,
-              type: 'button',
-              className: `mpp-railBtn${!searching && group.id === activeProviderId ? ' mpp-railActive' : ''}${current !== null && current.provider === group.id ? ' mpp-railCurrent' : ''}`,
-              title: providerLabel(group),
-              onClick: () => { setRailId(group.id); setQuery(''); setHighlight(-1); setFlyIndex(-1) },
-            },
-              h('span', { className: 'mpp-railName' }, providerShortLabel(group)),
-              h('span', { className: 'mpp-railCount' }, String(group.models.length)),
-            )),
-          ),
-        ),
+        showTeamPane
+          ? teamPane
+          : [
+            h('div', { className: 'mpp-head', key: 'head' },
+              h('input', {
+                ref: searchRef,
+                className: 'mpp-search',
+                type: 'search',
+                'data-mpp-input': 'search',
+                placeholder: t('search'),
+                'aria-label': t('search'),
+                value: query,
+                onChange: event => { setQuery(event.target.value); setHighlight(-1); setFlyIndex(-1) },
+              }),
+            ),
+            h('div', { className: 'mpp-body', key: 'body' },
+              h('div', {
+                className: 'mpp-list scrollable',
+                key: `list:${searching ? 'search' : (activeProviderId || 'all')}`,
+                // Hovering a row (or keyboard-highlighting it) opens the flyout with
+                // that model's options. Leaving the list schedules a short clear so
+                // the pointer can travel into the flyout without closing it.
+                onMouseEnter: cancelLeave,
+                onMouseLeave: scheduleLeave,
+              }, rows),
+              h('div', { className: 'mpp-rail' },
+                groups.map(group => h('button', {
+                  key: group.id,
+                  type: 'button',
+                  className: `mpp-railBtn${!searching && group.id === activeProviderId ? ' mpp-railActive' : ''}${current !== null && current.provider === group.id ? ' mpp-railCurrent' : ''}`,
+                  title: providerLabel(group),
+                  onClick: () => { setRailId(group.id); setQuery(''); setHighlight(-1); setFlyIndex(-1) },
+                },
+                  h('span', { className: 'mpp-railName' }, providerShortLabel(group)),
+                  h('span', { className: 'mpp-railCount' }, String(group.models.length)),
+                )),
+              ),
+            ),
+            teamVisible
+              ? h('button', {
+                key: 'team-row',
+                type: 'button',
+                role: 'menuitem',
+                'data-model-menu-pane': 'agent-team',
+                className: 'mpp-optionRow',
+                disabled: busy,
+                onClick: () => { setTeamConfirm(false); setView('team') },
+              },
+                h('span', { className: 'mpp-optionLabel' }, t('team.title')),
+                h('span', { className: 'mpp-optionValue' }, t(teamEnabled ? 'team.on' : 'team.off')),
+                h(IconChevronRight, { className: 'mpp-optionChevron' }),
+              )
+              : null,
+          ],
         notice !== null
           ? h('div', { key: notice.id, className: `mpp-notice ${notice.kind === 'ok' ? 'mpp-noticeOk' : 'mpp-noticeErr'}`, role: 'alert' }, notice.text)
           : null,
       )
 
       let flyout = null
-      if (flyoutContent !== null && panelBox !== null) {
+      if (flyoutContent !== null && panelBox !== null && !showTeamPane) {
         const vw = window.innerWidth
         const panelWidth = panelRef.current !== null ? panelRef.current.offsetWidth : 360
         let left = panelBox.left - 300 - 8
@@ -1230,6 +1480,33 @@ window.__ModuleLoader__.load({
     function install(ctx) {
       ctx.effect(() => ctx.locale.register(NS, 'zh', zh), 'model-picker-plus: zh copy')
       ctx.effect(() => ctx.locale.register(NS, 'en', en), 'model-picker-plus: en copy')
+      const teamT = ctx.locale.bind(NS)
+
+      /** Flip Agent teamwork through the same Host verb the shipped pane uses. */
+      const setTeamEnabled = async (sessionId, enabled) => {
+        let agentTeams
+        try { agentTeams = ctx.remote.agentTeams } catch (error) { agentTeams = undefined }
+        if (agentTeams === undefined || agentTeams === null) {
+          try { agentTeams = ctx.get('remote:agentTeams') } catch (error) { agentTeams = undefined }
+        }
+        if (agentTeams === undefined || agentTeams === null || typeof agentTeams.setEnabled !== 'function') {
+          throw new Error('agent teamwork service unavailable')
+        }
+        const response = await agentTeams.setEnabled(sessionId, enabled)
+        if (response === undefined || response === null || response.ok !== true) {
+          const error = response && response.error
+          throw new Error((error && (error.message || error.code)) || 'rejected')
+        }
+        let saved
+        try {
+          const settings = ctx.get('configForms')?.get('agent-team')
+          saved = settings === undefined ? undefined : await settings.set('defaultEnabled', enabled)
+        } catch (error) {
+          console.warn('[dsh-model-picker-plus] could not save the new-session default', error)
+          saved = false
+        }
+        return saved === false ? teamT('team.defaultFailed') : null
+      }
 
       const settingsView = async () => {
         const configForms = ctx.get('configForms')
@@ -1270,14 +1547,14 @@ window.__ModuleLoader__.load({
           const ops = tokens === null || tokens === undefined
             ? [{ op: 'unset', path }]
             : [{ op: 'set', path, value: tokens }]
-          // The namespace is its own service (`remote.settings`), declared in this
+          // The namespace is its own service (`remote:settings`), declared in this
           // plugin's inject list; read it through the injected accessor with an
           // unrestricted `ctx.get` fallback so a missing provider degrades to a
           // message instead of a service-access error.
           let settings
           try { settings = ctx.remote.settings } catch (error) { settings = undefined }
           if (settings === undefined || settings === null) {
-            try { settings = ctx.get('remote.settings') } catch (error) { settings = undefined }
+            try { settings = ctx.get('remote:settings') } catch (error) { settings = undefined }
           }
           if (settings === undefined || settings === null || typeof settings.mutate !== 'function') {
             return { ok: false, message: 'the settings write endpoint is unavailable' }
@@ -1298,7 +1575,7 @@ window.__ModuleLoader__.load({
         let settings
         try { settings = ctx.remote.settings } catch (error) { settings = undefined }
         if (settings === undefined || settings === null) {
-          try { settings = ctx.get('remote.settings') } catch (error) { settings = undefined }
+          try { settings = ctx.get('remote:settings') } catch (error) { settings = undefined }
         }
         return settings
       }
@@ -1483,6 +1760,8 @@ window.__ModuleLoader__.load({
                     directory: directory.store,
                     load: () => { if (available) directory.load().catch(() => {}) },
                     select: selection => (available ? directory.select(selection) : Promise.resolve(undefined)),
+                    resolveText: text => ctx.locale.resolveText(text),
+                    team: { setEnabled: enabled => setTeamEnabled(sessionId, enabled) },
                     capacity: {
                       read: () => readCapacity(),
                       write: (providerId, modelId, tokens) => writeContextWindow(providerId, modelId, tokens),
@@ -1495,6 +1774,8 @@ window.__ModuleLoader__.load({
                     directory: EMPTY_STORE,
                     load: () => {},
                     select: () => Promise.resolve(undefined),
+                    resolveText: text => (typeof text === 'string' ? text : ''),
+                    team: { setEnabled: async () => { throw new Error('agent teamwork service unavailable') } },
                     capacity: {
                       read: async () => ({ ns: null, provider: {} }),
                       write: async () => ({ ok: false, message: 'model directory unavailable' }),
@@ -1513,9 +1794,9 @@ window.__ModuleLoader__.load({
 
     return {
       name: 'model-picker-plus',
-      // `remote.settings` is its own service; declaring it (the same way the
+      // `remote:settings` is its own service; declaring it (the same way the
       // shipped settings UI does) makes the `settings.mutate` write reachable.
-      inject: ['locale', 'remote', 'remote.settings'],
+      inject: ['locale', 'remote', 'remote:settings'],
       apply,
     }
   },
