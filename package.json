@@ -1,6 +1,6 @@
 {
   "name": "dsh-model-picker-plus",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "private": true,
   "type": "module",
   "description": "模型选择器增强：按供应商分组挑模型，名字更整洁，还能为当前会话单独设置上下文长度、切换推理等级，并保留智能体团队协作入口。 · Composer model picker with provider grouping, session-scoped context-window and reasoning-effort controls, and the Agent teamwork entry.",
