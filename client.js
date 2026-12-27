@@ -55,15 +55,6 @@ window.__ModuleLoader__.load({
       'effortNone': '该模型未提供推理等级',
       'context': '上下文长度',
       'contextUnknown': '未知',
-      'contextDefault': '默认',
-      'apply': '应用',
-      'applying': '应用中…',
-      'applied': '应用成功 ✓',
-      'saved': '上下文长度已更新为 {value}',
-      'reverted': '已恢复提供商默认上下文长度',
-      'failed': '操作失败：{message}',
-      'contextLocked': '该提供商的容量来自其自身目录，无法在此修改。',
-      'hint': '写入 llm-pi-ai 配置，作用于后续请求与压缩预算',
       'selectFailed': '切换模型失败：{message}',
       'reasoningTag': '推理',
       'modelsCount': '{count}',
@@ -100,15 +91,6 @@ window.__ModuleLoader__.load({
       'effortNone': 'This model exposes no reasoning levels',
       'context': 'Context',
       'contextUnknown': 'Unknown',
-      'contextDefault': 'Default',
-      'apply': 'Apply',
-      'applying': 'Applying…',
-      'applied': 'Applied ✓',
-      'saved': 'Context window updated to {value}',
-      'reverted': 'Provider default context window restored',
-      'failed': 'Operation failed: {message}',
-      'contextLocked': 'This provider advertises its own capacity; it cannot be changed here.',
-      'hint': 'Written to llm-pi-ai config; used by later requests and compaction',
       'selectFailed': 'Model switch failed: {message}',
       'reasoningTag': 'Reasoning',
       'modelsCount': '{count}',
@@ -159,7 +141,6 @@ window.__ModuleLoader__.load({
       'deepseek-account': 'DeepSeek',
       deepseek: 'DeepSeek',
     }
-    const CTX_PRESETS = [131072, 262144, 524288, 1048576]
     /** Leading model-name tokens that identify the vendor behind a resold model. */
     const VENDOR_PREFIXES = [
       ['deepseek', 'DeepSeek'], ['moonshot', 'Kimi'], ['kimi', 'Kimi'],
@@ -439,13 +420,11 @@ window.__ModuleLoader__.load({
 .mpp-flyoutBody{display:flex;flex-direction:column;gap:4px;animation:mpp-body-in 150ms ease-out}
 @keyframes mpp-label-in{from{opacity:0;transform:translateY(2px)}to{opacity:1;transform:none}}
 @keyframes mpp-body-in{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
-.mpp-metaOk{color:var(--dsw-alias-state-success-primary);font-weight:600}
 .mpp-detailHint{padding:2px 4px 4px;font-size:11px;line-height:15px;color:var(--dsw-alias-label-tertiary)}
 .mpp-detailHead{display:flex;align-items:baseline;gap:6px;min-height:20px;padding:0 4px;box-sizing:border-box}
 .mpp-detailName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;line-height:20px;font-weight:700;color:var(--dsw-alias-label-primary)}
 .mpp-field{display:flex;align-items:flex-start;gap:8px;min-height:28px;padding:0 4px}
 .mpp-fieldLabel{flex:0 0 56px;white-space:nowrap;padding-top:6px;font-size:11px;line-height:15px;color:var(--dsw-alias-label-tertiary)}
-.mpp-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px 4px;flex:1 1 auto;min-width:0}
 .mpp-seg{display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:var(--dsw-radius-md);background:var(--dsw-alias-interactive-bg-hover)}
 .mpp-segBtn{height:22px;padding:0 6px;border:.5px solid transparent;border-radius:var(--dsw-radius-sm);background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:12px;line-height:18px;cursor:pointer;white-space:nowrap}
 .mpp-segBtn:hover:not(:disabled){color:var(--dsw-alias-label-primary)}
@@ -558,12 +537,7 @@ window.__ModuleLoader__.load({
       const [flyIndex, setFlyIndex] = useState(-1)
       const [caps, setCaps] = useState(null)
       const [capError, setCapError] = useState(null)
-      const [applying, setApplying] = useState(false)
       const [notice, setNotice] = useState(null)
-      // Timestamp of the last successful context write; the Apply button turns
-      // into a green check for a moment instead of showing a floating toast
-      // that would cover the chips underneath.
-      const [applyFlash, setApplyFlash] = useState(0)
 
       const rootRef = useRef(null)
       const triggerRef = useRef(null)
@@ -701,12 +675,6 @@ window.__ModuleLoader__.load({
         noticeSeq.current += 1
         setNotice({ id: noticeSeq.current, kind, text })
       }, [])
-
-      useEffect(() => {
-        if (applyFlash === 0) return undefined
-        const timer = setTimeout(() => setApplyFlash(0), 1700)
-        return () => { clearTimeout(timer) }
-      }, [applyFlash])
 
       useEffect(() => {
         if (notice === null) return undefined
@@ -871,13 +839,6 @@ window.__ModuleLoader__.load({
         // eslint-disable-next-line react-hooks/exhaustive-deps
       }, [open, highlight, visible, current === null ? '' : `${current.provider}/${current.model}`])
 
-      useEffect(() => {
-        // A different hovered model (or closing/reopening) clears the success flash.
-        if (!open) return
-        setApplyFlash(0)
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-      }, [open, hoverKey])
-
       if (!available) return null
 
       const openMenu = () => {
@@ -889,7 +850,6 @@ window.__ModuleLoader__.load({
         setHighlight(-1)
         setFlyIndex(-1)
         setNotice(null)
-        setApplyFlash(0)
         setView('picker')
         setTeamConfirm(false)
         setOpen(true)
@@ -940,34 +900,6 @@ window.__ModuleLoader__.load({
         const selection = { provider: group.id, model: model.id }
         if (effort !== undefined) selection.reasoningEffort = effort
         submit(selection)
-      }
-
-      const applyContext = (providerId, modelId, tokens) => {
-        if (applying) return
-        if (tokens === undefined) return
-        if (capacity === undefined || capacity === null || typeof capacity.write !== 'function') {
-          showNotice('err', t('failed', { message: 'settings writer unavailable' }))
-          return
-        }
-        setApplying(true)
-        Promise.resolve()
-          .then(() => capacity.write(providerId, modelId, tokens))
-          .then(result => {
-            setApplying(false)
-            if (result === undefined || result === null || result.ok !== true) {
-              showNotice('err', t('failed', { message: (result && result.message) || 'write refused' }))
-              return
-            }
-            // Success is flashed on the flyout header (green context value with
-            // a check) for a moment; no button and no overlay needed.
-            setApplyFlash(Date.now())
-            setNotice(null)
-            refreshCapacity()
-          })
-          .catch(error => {
-            setApplying(false)
-            showNotice('err', t('failed', { message: error && error.message !== undefined ? error.message : String(error) }))
-          })
       }
 
       const applyTeamMode = (enabled, onSuccess) => {
@@ -1174,9 +1106,6 @@ window.__ModuleLoader__.load({
 
       let flyoutContent = null
       if (hoverGroup !== undefined && hoverModel !== undefined) {
-        const editable = hoverCap !== null && hoverCap.editable === true
-        const explicit = hoverCap !== null && hoverCap.explicit !== undefined ? hoverCap.explicit : null
-        const defaultValue = hoverCap !== null && hoverCap.defaultValue !== undefined ? hoverCap.defaultValue : null
         const hoverDisplay = displayNameOf(hoverModel.name, hoverGroup.id)
         const chips = []
         if (hoverReasoning !== undefined) {
@@ -1198,29 +1127,11 @@ window.__ModuleLoader__.load({
             }, effortNameOf(level)))
           }
         }
-        const ctxChips = []
-        if (explicit !== null && defaultValue !== null) {
-          ctxChips.push(h('button', {
-            key: 'ctx-revert', type: 'button', className: 'mpp-segBtn',
-            disabled: applying || !editable,
-            title: `${t('contextDefault')} · ${fmtTokens(defaultValue)}`,
-            // Every context option applies immediately (no Apply button).
-            onClick: () => applyContext(hoverGroup.id, hoverModel.id, null),
-          }, t('contextDefault')))
-        }
-        for (const preset of CTX_PRESETS) {
-          ctxChips.push(h('button', {
-            key: `ctx-${preset}`, type: 'button',
-            className: `mpp-segBtn${explicit === preset ? ' mpp-segBtnOn' : ''}`,
-            disabled: applying || !editable,
-            onClick: () => applyContext(hoverGroup.id, hoverModel.id, preset),
-          }, fmtTokens(preset)))
-        }
         flyoutContent = h('div', { key: hoverKey, className: 'mpp-flyoutBody' },
           h('div', { className: 'mpp-detailHead' },
             h('span', { className: 'mpp-detailName' }, labelText(hoverDisplay) || hoverModel.name),
             hoverCap !== null && hoverCap.value !== null && hoverCap.value !== undefined
-              ? h('span', { className: `mpp-meta${applyFlash !== 0 ? ' mpp-metaOk' : ''}` }, `${t('context')} ${fmtTokens(hoverCap.value)}${applyFlash !== 0 ? ' ✓' : ''}`)
+              ? h('span', { className: 'mpp-meta' }, `${t('context')} ${fmtTokens(hoverCap.value)}`)
               : null,
           ),
           h('div', { className: 'mpp-field' },
@@ -1228,12 +1139,6 @@ window.__ModuleLoader__.load({
             hoverReasoning === undefined
               ? h('span', { className: 'mpp-muted' }, t('effortNone'))
               : h('div', { className: 'mpp-seg' }, chips),
-          ),
-          h('div', { className: 'mpp-field' },
-            h('span', { className: 'mpp-fieldLabel' }, t('context')),
-            h('div', { className: 'mpp-chips' },
-              h('div', { className: 'mpp-seg' }, ctxChips),
-            ),
           ),
         )
       }
@@ -1478,48 +1383,6 @@ window.__ModuleLoader__.load({
         return buildCapacityIndex(nsView)
       }
 
-      const writeContextWindow = async (providerId, modelId, tokens) => {
-        try {
-          const { face, view } = await settingsView()
-          const nsView = pickNamespace(view.namespaces, providerId)
-          if (nsView === undefined) return { ok: false, message: 'no settings namespace holds provider configuration' }
-          const providers = nsView.value && nsView.value.providers
-          if (providers === null || providers === undefined || providers[providerId] === undefined) {
-            return { ok: false, message: `provider "${providerId}" is not configured in ${nsView.ns}` }
-          }
-          const profile = providers[providerId]
-          const list = Array.isArray(profile.models) ? profile.models : []
-          const entryIndex = list.findIndex(model => model !== null && typeof model === 'object' && model.id === modelId)
-          const path = entryIndex >= 0
-            ? ['providers', providerId, 'models', String(entryIndex), 'contextWindow']
-            : ['providers', providerId, 'modelOverrides', modelId, 'contextWindow']
-          const ops = tokens === null || tokens === undefined
-            ? [{ op: 'unset', path }]
-            : [{ op: 'set', path, value: tokens }]
-          // The namespace is its own service (`remote:settings`), declared in this
-          // plugin's inject list; read it through the injected accessor with an
-          // unrestricted `ctx.get` fallback so a missing provider degrades to a
-          // message instead of a service-access error.
-          let settings
-          try { settings = ctx.remote.settings } catch (error) { settings = undefined }
-          if (settings === undefined || settings === null) {
-            try { settings = ctx.get('remote:settings') } catch (error) { settings = undefined }
-          }
-          if (settings === undefined || settings === null || typeof settings.mutate !== 'function') {
-            return { ok: false, message: 'the settings write endpoint is unavailable' }
-          }
-          const response = await settings.mutate(nsView.ns, ops, undefined)
-          if (response === undefined || response === null || response.ok !== true) {
-            const error = response && response.error
-            return { ok: false, message: (error && (error.message || error.code)) || 'settings write refused' }
-          }
-          if (response.value !== undefined && response.value !== null) face.acceptView(response.value)
-          return { ok: true, ns: nsView.ns }
-        } catch (error) {
-          return { ok: false, message: error && error.message !== undefined ? error.message : String(error) }
-        }
-      }
-
       const settingsService = () => {
         let settings
         try { settings = ctx.remote.settings } catch (error) { settings = undefined }
@@ -1721,7 +1584,6 @@ window.__ModuleLoader__.load({
                     team: { setEnabled: enabled => setTeamEnabled(sessionId, enabled) },
                     capacity: {
                       read: () => readCapacity(),
-                      write: (providerId, modelId, tokens) => writeContextWindow(providerId, modelId, tokens),
                     },
                   }
                 } catch (error) {
@@ -1735,7 +1597,6 @@ window.__ModuleLoader__.load({
                     team: { setEnabled: async () => { throw new Error('agent teamwork service unavailable') } },
                     capacity: {
                       read: async () => ({ ns: null, provider: {} }),
-                      write: async () => ({ ok: false, message: 'model directory unavailable' }),
                     },
                   }
                 }
