@@ -56,12 +56,11 @@ window.__ModuleLoader__.load({
       'context': '上下文长度',
       'sessionContext': '上下文窗口',
       'windowFailed': '设置上下文长度失败：{message}',
-      'windowHintDefault': '跟随模型自身窗口，清除本会话的覆盖。适合不确定任务规模，或确实需要模型上限时。',
-      'windowHint128': '轻量 · 短任务：单轮问答、翻译润色、短文档总结、小范围代码修改。上下文越短，注意力越集中，响应更快、成本更低。',
-      'windowHint256': '均衡 · 日常（推荐）：日常多轮对话、单模块或多文件开发、长文阅读与资料整理。在质量、速度与成本之间取平衡。',
-      'windowHint512': '长程 · 重度：跨文件或整库分析、深度研究、长程智能体等需要携带大量原始材料的任务。再往上收益递减，建议配合压缩与检索。',
-      'windowDefaultValue': '模型默认 {value}',
-      'windowOverModel': '注意：超过该模型默认窗口（{value}），可能触发提供商超限。',
+      'windowHintDefault': "Follow the model's own window.",
+      'windowHint128': 'Fast and focused for short Q&A and small edits.',
+      'windowHint256': 'Balanced everyday choice for multi-file work.',
+      'windowHint512': 'For whole-repo analysis and long-horizon agents.',
+      'windowOverModel': "Above this model's default window ({value}).",
       'contextUnknown': '未知',
       'selectFailed': '切换模型失败：{message}',
       'reasoningTag': '推理',
@@ -100,12 +99,11 @@ window.__ModuleLoader__.load({
       'context': 'Context',
       'sessionContext': 'Context window',
       'windowFailed': 'Could not set context window: {message}',
-      'windowHintDefault': 'Follow the model\'s own window and clear this conversation\'s override. Use it when the task size is uncertain or you truly need the model ceiling.',
-      'windowHint128': 'Light · short tasks: single-turn Q&A, translation and polish, short-document summaries, small code edits. Shorter context keeps attention focused, responds faster and costs less.',
-      'windowHint256': 'Balanced · everyday (recommended): everyday multi-turn chats, single-module or multi-file work, long reading and research notes. The quality/speed/cost balance point.',
-      'windowHint512': 'Long-running · heavy: cross-file or whole-repo analysis, deep research and long-horizon agents that must carry large original material. Returns diminish beyond this; pair it with compaction and retrieval.',
-      'windowDefaultValue': 'model default {value}',
-      'windowOverModel': 'Note: this exceeds the model\'s default window ({value}) and may cause a provider overflow error.',
+      'windowHintDefault': "Follow the model's own window.",
+      'windowHint128': 'Fast and focused for short Q&A and small edits.',
+      'windowHint256': 'Balanced everyday choice for multi-file work.',
+      'windowHint512': 'For whole-repo analysis and long-horizon agents.',
+      'windowOverModel': "Above this model's default window ({value}).",
       'contextUnknown': 'Unknown',
       'selectFailed': 'Model switch failed: {message}',
       'reasoningTag': 'Reasoning',
@@ -1212,10 +1210,7 @@ window.__ModuleLoader__.load({
           }
         }
         const hasModelDefault = hoverCap !== null && hoverCap.value !== null && hoverCap.value !== undefined
-        const defaultWindowTitle = [
-          t('windowHintDefault'),
-          ...(hasModelDefault ? [t('windowDefaultValue', { value: fmtTokens(hoverCap.value) })] : []),
-        ].join('\n')
+        const defaultWindowTitle = t('windowHintDefault')
         const ctxChips = [
           h('button', {
             key: 'ctx-default', type: 'button',
