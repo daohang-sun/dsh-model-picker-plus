@@ -2,7 +2,7 @@
 
 **模型选择器增强**：把 DSH 对话输入框右下角的模型选择器（`conversation.input.model` 槽位）换成按供应商分组的双栏选择器，模型名更整洁，并且可以在选择器里直接切换推理等级、调整上下文长度，同时保留 **智能体团队协作** 入口。
 
-- 适用环境：DSH **0.4.0-rc.1**（`engines.dsh: ^0.4.0-rc.1`）的 Web / Desktop 界面
+- 适用环境：DSH Web / Desktop 界面；已在 **0.4.0-rc.1** 上验证，清单不限制 DSH 版本
 - 许可证：[MIT](LICENSE)
 
 ## 功能
@@ -16,7 +16,7 @@
 
 ## 环境要求
 
-- DSH **0.4.0-rc.1**（`engines.dsh: ^0.4.0-rc.1`），Web / Desktop 界面均可（没有平台专属代码）。
+- DSH Web / Desktop 界面均可（没有平台专属代码）；已在 **0.4.0-rc.1** 上验证。清单未声明 `engines.dsh` 或 DSH peer 依赖，因此不会因版本声明被拒绝加载。
 - 「智能体团队协作」入口依赖 DSH 内置的 Agent Teams 功能；内置的 `agent-team` 投影或 `remote.agentTeams` 不可用时，该行自动隐藏。
 - 使用 DSH 自带的模型目录、设置表单与设置写入服务，不额外安装依赖，不引入额外网络请求。
 
@@ -85,7 +85,7 @@ git clone https://github.com/daohang-sun/dsh-model-picker-plus.git
 
 ## 兼容性与限制
 
-- 插件替换的是 DSH 自带 UI 槽位，依赖 DSH 0.4.0-rc.1 的客户端服务与槽位契约；DSH 升级后可能需要更新。
+- 插件替换的是 DSH 自带 UI 槽位，依赖 DSH 0.4.0-rc.1 的客户端服务与槽位契约；DSH 升级后可能需要更新。去掉清单版本限制只会跳过版本门禁，并不会改变这一点。
 - 0.4.0 中 `conversation.input.model` 的子槽位（`conversation.input.model.label` / `options` / `pane` / `teamIcon`）由官方占位者声明；本插件以更低优先级覆盖该槽位，无法调用这些子槽位的 `renderSlot`。因此第三方通过 `conversation.input.model.options` / `.label` 追加的行或标签不会出现在本插件里；本插件直接读取同一会话投影并调用同一远程接口，重新实现了内置的「智能体团队协作」行与设置页。
 - 推理等级菜单只展示适配器为该模型上报的等级；上下文长度输入必须是正整数（可带 K / M 后缀）。
 - 上下文长度修改会立即写入 profile 设置，影响同一提供商配置下的所有会话，而不是单个会话。
