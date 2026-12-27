@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Model picker plus",
+    "description": "Replaces the composer model picker with a provider-grouped list, tidier names, and inline reasoning-effort and context-window controls. Context-window edits are written to the llm-pi-ai provider configuration for all sessions. While loaded, it also fills missing capability hints (context window, image input, reasoning efforts) for the bailian deepseek-v4.1-flash-1017 model, mirrors the llm-pi-ai settings row to other profiles that already define it, and removes its leased hints when unloaded."
+  }
+}

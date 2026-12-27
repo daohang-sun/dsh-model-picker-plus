@@ -1,0 +1,5 @@
+# Bundle patch for dsh-model-picker-plus: one Loader entry whose Client half
+# replaces the composer model seat. The Host half has no services.
+- insert:
+    - id: model-picker-plus
+      name: dsh-model-picker-plus

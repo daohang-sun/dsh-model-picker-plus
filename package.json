@@ -1,0 +1,55 @@
+{
+  "name": "dsh-model-picker-plus",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "模型选择器增强：按供应商分组挑模型，名字更整洁，还能当场调上下文长度和推理等级。 · Composer model picker with provider grouping and inline context-window / reasoning-effort controls.",
+  "license": "MIT",
+  "author": "daohang-sun",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/daohang-sun/dsh-model-picker-plus.git"
+  },
+  "homepage": "https://github.com/daohang-sun/dsh-model-picker-plus#readme",
+  "bugs": {
+    "url": "https://github.com/daohang-sun/dsh-model-picker-plus/issues"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "model-picker"
+  ],
+  "exports": {
+    ".": "./host.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "host.js",
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "dsh": "^0.3.0-rc.5"
+  },
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-model-selection"
+      ]
+    }
+  }
+}

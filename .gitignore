@@ -1,0 +1,7 @@
+node_modules/
+*.tgz
+*.log
+mirror.log
+loaded-marker.txt
+.DS_Store
+Thumbs.db
