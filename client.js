@@ -64,6 +64,8 @@ window.__ModuleLoader__.load({
       'reverted': '已恢复提供商默认上下文长度',
       'failed': '操作失败：{message}',
       'contextInvalid': '请输入有效的 token 数，例如 131072、128K 或 1M',
+      'contextTooSmall': '上下文长度不能小于 64K（65536 token）',
+      'contextTooLarge': '上下文长度不能超过 1000 万（10M）token',
       'contextLocked': '该提供商的容量来自其自身目录，无法在此修改。',
       'hint': '写入 llm-pi-ai 配置，作用于后续请求与压缩预算',
       'selectFailed': '切换模型失败：{message}',
@@ -111,6 +113,8 @@ window.__ModuleLoader__.load({
       'reverted': 'Provider default context window restored',
       'failed': 'Operation failed: {message}',
       'contextInvalid': 'Enter a token count such as 131072, 128K, or 1M',
+      'contextTooSmall': 'Context window must be at least 64K (65536 tokens)',
+      'contextTooLarge': 'Context window cannot exceed 10M (10000000 tokens)',
       'contextLocked': 'This provider advertises its own capacity; it cannot be changed here.',
       'hint': 'Written to llm-pi-ai config; used by later requests and compaction',
       'selectFailed': 'Model switch failed: {message}',
@@ -164,6 +168,11 @@ window.__ModuleLoader__.load({
       deepseek: 'DeepSeek',
     }
     const CTX_PRESETS = [131072, 262144, 524288, 1048576]
+    // A context window below 64K makes DSH's compaction unable to reserve a
+    // usable summary (minSummaryTokens is 16K and headroom eats the rest), so a
+    // custom value smaller than this is rejected instead of being written.
+    const MIN_CUSTOM_CTX = 65536
+    const MAX_CUSTOM_CTX = 10000000
     /** Leading model-name tokens that identify the vendor behind a resold model. */
     const VENDOR_PREFIXES = [
       ['deepseek', 'DeepSeek'], ['moonshot', 'Kimi'], ['kimi', 'Kimi'],
@@ -970,6 +979,18 @@ window.__ModuleLoader__.load({
       const applyContext = (providerId, modelId, tokens) => {
         if (applying) return
         if (tokens === undefined) return
+        // Guard every path (preset chips, Enter in the custom field, restore):
+        // a window below the floor makes DSH's automatic compaction invalid.
+        if (tokens !== null) {
+          if (!Number.isInteger(tokens) || tokens < MIN_CUSTOM_CTX) {
+            showNotice('err', t('contextTooSmall'))
+            return
+          }
+          if (tokens > MAX_CUSTOM_CTX) {
+            showNotice('err', t('contextTooLarge'))
+            return
+          }
+        }
         if (capacity === undefined || capacity === null || typeof capacity.write !== 'function') {
           showNotice('err', t('failed', { message: 'settings writer unavailable' }))
           return
@@ -1600,7 +1621,10 @@ window.__ModuleLoader__.load({
       const CAPABILITY_HINTS = [
         {
           provider: 'bailian',
-          model: 'deepseek-v4.1-flash-1017',
+          // Match the whole DeepSeek V4.1 Flash family: the model id moves with
+          // provider releases (…-1017 -> …-1214), so an exact id would silently
+          // stop leasing image input / reasoning efforts after a rename.
+          modelPattern: /^deepseek-v4\.1-flash(-\d+)?$/,
           fields: {
             contextWindow: 1000000,
             input: ['text', 'image'],
@@ -1644,19 +1668,24 @@ window.__ModuleLoader__.load({
           const profile = providers[hint.provider]
           if (profile === null || profile === undefined) continue
           const list = Array.isArray(profile.models) ? profile.models : []
-          const index = list.findIndex(model => model !== null && typeof model === 'object' && model.id === hint.model)
-          if (index < 0) continue
-          const entry = list[index]
-          for (const key of Object.keys(hint.fields)) {
-            const want = hint.fields[key]
-            const have = entry[key]
-            // Only fill gaps: a declared value wins unless the entry still
-            // carries the text-only default for modalities.
-            const gap = have === undefined || (key === 'input' && Array.isArray(have) && have.indexOf('image') < 0)
-            if (!gap || JSON.stringify(have) === JSON.stringify(want)) continue
-            const path = ['providers', hint.provider, 'models', String(index), key]
-            ops.push({ op: 'set', path, value: want })
-            leases.push({ ns: nsView.ns, path, value: want })
+          for (let index = 0; index < list.length; index += 1) {
+            const entry = list[index]
+            if (entry === null || typeof entry !== 'object' || typeof entry.id !== 'string') continue
+            const matched = hint.model !== undefined
+              ? entry.id === hint.model
+              : (hint.modelPattern !== undefined && hint.modelPattern.test(entry.id))
+            if (!matched) continue
+            for (const key of Object.keys(hint.fields)) {
+              const want = hint.fields[key]
+              const have = entry[key]
+              // Only fill gaps: a declared value wins unless the entry still
+              // carries the text-only default for modalities.
+              const gap = have === undefined || (key === 'input' && Array.isArray(have) && have.indexOf('image') < 0)
+              if (!gap || JSON.stringify(have) === JSON.stringify(want)) continue
+              const path = ['providers', hint.provider, 'models', String(index), key]
+              ops.push({ op: 'set', path, value: want })
+              leases.push({ ns: nsView.ns, path, value: want })
+            }
           }
         }
         if (ops.length === 0) return
