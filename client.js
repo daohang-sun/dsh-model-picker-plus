@@ -341,7 +341,7 @@ window.__ModuleLoader__.load({
 .mpp-trigger:focus-visible{box-shadow:0 0 0 2px var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary))}
 .mpp-trigger:disabled{color:var(--dsw-alias-label-dimmed);cursor:default}
 .mpp-triggerIcon{display:var(--dsh-composer-model-icon-display,none);flex:0 0 auto}
-.mpp-triggerLabel{display:var(--dsh-composer-model-text-display,block);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mpp-triggerLabel{display:var(--dsh-composer-model-text-display,block);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;animation:mpp-label-in 180ms ease-out}
 .mpp-triggerEffort{display:var(--dsh-composer-model-text-display,block);flex-shrink:1000;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-caption)}
 .mpp-chevron{flex:0 0 auto;color:var(--dsw-alias-label-caption);transition:transform 120ms ease}
 .mpp-chevronOpen{transform:rotate(180deg)}
@@ -367,10 +367,10 @@ window.__ModuleLoader__.load({
 .mpp-list{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;padding:0 4px 0 0;overflow-x:hidden;overflow-y:auto;animation:mpp-list-in 150ms cubic-bezier(.2,.7,.2,1)}
 @keyframes mpp-list-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .mpp-animated{transition:top 170ms cubic-bezier(.2,.7,.2,1),left 170ms ease}
-@media (prefers-reduced-motion:reduce){.mpp-list{animation:none}.mpp-animated{transition:none}}
+@media (prefers-reduced-motion:reduce){.mpp-list{animation:none}.mpp-animated{transition:none}.mpp-row,.mpp-nameText{transition:none}.mpp-check svg,.mpp-triggerLabel,.mpp-flyoutBody{animation:none}}
 .mpp-listMsg{padding:6px 8px;font-size:11px;line-height:15px;color:var(--dsw-alias-label-tertiary)}
 .mpp-groupCaption{padding:6px 8px;font-size:11px;line-height:15px;color:var(--dsw-alias-label-tertiary)}
-.mpp-row{display:flex;align-items:center;gap:6px;width:100%;box-sizing:border-box;min-height:34px;padding:6px 8px;border:none;border-radius:var(--dsw-radius-md);background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:13px;line-height:20px;text-align:left;cursor:pointer}
+.mpp-row{display:flex;align-items:center;gap:6px;width:100%;box-sizing:border-box;min-height:34px;padding:6px 8px;border:none;border-radius:var(--dsw-radius-md);background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:13px;line-height:20px;text-align:left;cursor:pointer;transition:background-color 160ms ease,color 160ms ease}
 .mpp-row:hover{background:var(--dsw-alias-interactive-bg-hover)}
 .mpp-rowActive{background:var(--dsw-alias-interactive-bg-hover)}
 .mpp-rowCurrent,.mpp-rowCurrent:hover,.mpp-rowCurrent.mpp-rowActive{background:color-mix(in srgb,var(--dsw-alias-state-business-primary) 12%,transparent)}
@@ -379,10 +379,12 @@ window.__ModuleLoader__.load({
 .mpp-rowCurrent .mpp-check{color:var(--dsw-alias-state-business-primary)}
 .mpp-row:disabled{cursor:default}
 .mpp-rowName{display:flex;align-items:baseline;gap:6px;flex:1 1 auto;min-width:0;overflow:hidden}
-.mpp-nameText{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mpp-nameText{transition:color 160ms ease;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mpp-vendor{flex:0 0 auto;font-size:11px;line-height:15px;font-weight:400;color:var(--dsw-alias-label-tertiary)}
 .mpp-meta{flex:0 0 auto;font-size:11px;line-height:15px;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}
 .mpp-check{flex:0 0 auto;display:grid;place-items:center;width:14px;height:14px;color:var(--dsw-alias-label-primary)}
+.mpp-check svg{animation:mpp-check-in 220ms cubic-bezier(.2,.7,.2,1)}
+@keyframes mpp-check-in{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:scale(1)}}
 .mpp-err{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin:2px 0;padding:6px 8px;border-radius:var(--dsw-radius-md);background:var(--dsw-alias-interactive-bg-hover-danger);color:var(--dsw-alias-state-error-primary);font-size:11px;line-height:16px}
 .mpp-retry{flex:0 0 auto;padding:0;border:none;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer}
 .mpp-flyout{position:fixed;z-index:1101;width:300px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px;padding:8px 8px 8px;border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-bg-layer-1);box-shadow:var(--dsw-elevation-prominent);color:var(--dsw-alias-label-primary);font-size:12px;transform-origin:right center;animation:mpp-flyout-in 170ms cubic-bezier(.2,.7,.2,1) both}
@@ -390,7 +392,9 @@ window.__ModuleLoader__.load({
 .mpp-flyoutLeaving{animation:mpp-flyout-out 160ms ease both;pointer-events:none}
 @keyframes mpp-flyout-in{from{opacity:0;transform:translateX(10px) scale(.97)}to{opacity:1;transform:translateX(0) scale(1)}}
 @media (prefers-reduced-motion:reduce){.mpp-flyout,.mpp-flyoutLeaving{animation:none}}
-.mpp-flyoutBody{display:flex;flex-direction:column;gap:4px}
+.mpp-flyoutBody{display:flex;flex-direction:column;gap:4px;animation:mpp-body-in 150ms ease-out}
+@keyframes mpp-label-in{from{opacity:0;transform:translateY(2px)}to{opacity:1;transform:none}}
+@keyframes mpp-body-in{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
 .mpp-metaOk{color:var(--dsw-alias-state-success-primary);font-weight:600}
 .mpp-detailHint{padding:2px 4px 4px;font-size:11px;line-height:15px;color:var(--dsw-alias-label-tertiary)}
 .mpp-detailHead{display:flex;align-items:baseline;gap:6px;min-height:20px;padding:0 4px;box-sizing:border-box}
@@ -962,7 +966,7 @@ window.__ModuleLoader__.load({
         onClick: () => { if (open) closeMenu(false); else openMenu() },
       },
         h(IconModels, { className: 'mpp-triggerIcon' }),
-        h('span', { className: 'mpp-triggerLabel' },
+        h('span', { key: current === null ? 'none' : `${current.provider}/${current.model}`, className: 'mpp-triggerLabel' },
           currentGroup !== undefined && currentModel !== undefined
             ? renderModelLabel(currentGroup, currentModel, true)
             : (status === 'loading' ? t('trigger.loading') : t('trigger.select'))),
@@ -1072,7 +1076,7 @@ window.__ModuleLoader__.load({
             onClick: () => applyContext(hoverGroup.id, hoverModel.id, preset),
           }, fmtTokens(preset)))
         }
-        flyoutContent = h('div', { className: 'mpp-flyoutBody' },
+        flyoutContent = h('div', { key: hoverKey, className: 'mpp-flyoutBody' },
           h('div', { className: 'mpp-detailHead' },
             h('span', { className: 'mpp-detailName' }, labelText(hoverDisplay) || hoverModel.name),
             hoverCap !== null && hoverCap.value !== null && hoverCap.value !== undefined
