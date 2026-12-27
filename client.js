@@ -56,16 +56,12 @@ window.__ModuleLoader__.load({
       'context': '上下文长度',
       'contextUnknown': '未知',
       'contextDefault': '默认',
-      'contextPlaceholder': '自定义',
       'apply': '应用',
       'applying': '应用中…',
       'applied': '应用成功 ✓',
       'saved': '上下文长度已更新为 {value}',
       'reverted': '已恢复提供商默认上下文长度',
       'failed': '操作失败：{message}',
-      'contextInvalid': '请输入有效的 token 数，例如 131072、128K 或 1M',
-      'contextTooSmall': '上下文长度不能小于 64K（65536 token）',
-      'contextTooLarge': '上下文长度不能超过 1000 万（10M）token',
       'contextLocked': '该提供商的容量来自其自身目录，无法在此修改。',
       'hint': '写入 llm-pi-ai 配置，作用于后续请求与压缩预算',
       'selectFailed': '切换模型失败：{message}',
@@ -105,16 +101,12 @@ window.__ModuleLoader__.load({
       'context': 'Context',
       'contextUnknown': 'Unknown',
       'contextDefault': 'Default',
-      'contextPlaceholder': 'Custom',
       'apply': 'Apply',
       'applying': 'Applying…',
       'applied': 'Applied ✓',
       'saved': 'Context window updated to {value}',
       'reverted': 'Provider default context window restored',
       'failed': 'Operation failed: {message}',
-      'contextInvalid': 'Enter a token count such as 131072, 128K, or 1M',
-      'contextTooSmall': 'Context window must be at least 64K (65536 tokens)',
-      'contextTooLarge': 'Context window cannot exceed 10M (10000000 tokens)',
       'contextLocked': 'This provider advertises its own capacity; it cannot be changed here.',
       'hint': 'Written to llm-pi-ai config; used by later requests and compaction',
       'selectFailed': 'Model switch failed: {message}',
@@ -168,11 +160,6 @@ window.__ModuleLoader__.load({
       deepseek: 'DeepSeek',
     }
     const CTX_PRESETS = [131072, 262144, 524288, 1048576]
-    // A context window below 64K makes DSH's compaction unable to reserve a
-    // usable summary (minSummaryTokens is 16K and headroom eats the rest), so a
-    // custom value smaller than this is rejected instead of being written.
-    const MIN_CUSTOM_CTX = 65536
-    const MAX_CUSTOM_CTX = 10000000
     /** Leading model-name tokens that identify the vendor behind a resold model. */
     const VENDOR_PREFIXES = [
       ['deepseek', 'DeepSeek'], ['moonshot', 'Kimi'], ['kimi', 'Kimi'],
@@ -253,17 +240,6 @@ window.__ModuleLoader__.load({
       }
       if (value >= 1000) return `${Math.round(value / 1000)}K`
       return String(value)
-    }
-
-    function parseTokens(text) {
-      const raw = String(text === undefined || text === null ? '' : text).trim().toLowerCase().replace(/[\s,_]/g, '')
-      const matched = /^(\d+(?:\.\d+)?)([km])?$/.exec(raw)
-      if (!matched) return null
-      const amount = Number(matched[1])
-      if (!Number.isFinite(amount) || amount <= 0) return null
-      const unit = matched[2]
-      const tokens = unit === 'm' ? Math.round(amount * 1000000) : unit === 'k' ? Math.round(amount * 1000) : Math.round(amount)
-      return Number.isInteger(tokens) && tokens > 0 ? tokens : null
     }
 
     function providerLabel(group) {
@@ -475,10 +451,6 @@ window.__ModuleLoader__.load({
 .mpp-segBtn:hover:not(:disabled){color:var(--dsw-alias-label-primary)}
 .mpp-segBtnOn{background:var(--dsw-alias-bg-layer-3);border-color:var(--dsw-alias-border-l3);color:var(--dsw-alias-label-primary);font-weight:600}
 .mpp-segBtn:disabled{color:var(--dsw-alias-label-dimmed);cursor:default}
-.mpp-input{flex:0 0 52px;width:52px;min-width:0;max-width:52px;box-sizing:border-box;height:24px;padding:0 6px;border:.5px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-sm);background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font-family:inherit;font-size:12px;line-height:18px;outline:none}
-.mpp-input::placeholder{color:var(--dsw-alias-label-caption)}
-.mpp-input:focus{border-color:var(--dsw-alias-state-business-primary)}
-.mpp-input:disabled{color:var(--dsw-alias-label-dimmed);cursor:default}
 .mpp-muted{font-size:11px;line-height:15px;color:var(--dsw-alias-label-tertiary)}
 .mpp-notice{position:absolute;left:50%;bottom:8px;z-index:5;max-width:calc(100% - 24px);transform:translateX(-50%);padding:4px 10px;border-radius:999px;font-size:11px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;box-shadow:var(--dsw-elevation-prominent);background:var(--dsw-alias-bg-layer-3);animation:mpp-toast 4200ms ease both}
 .mpp-noticeOk{color:var(--dsw-alias-state-success-primary)}
@@ -586,8 +558,6 @@ window.__ModuleLoader__.load({
       const [flyIndex, setFlyIndex] = useState(-1)
       const [caps, setCaps] = useState(null)
       const [capError, setCapError] = useState(null)
-      const [draft, setDraft] = useState('')
-      const [draftDirty, setDraftDirty] = useState(false)
       const [applying, setApplying] = useState(false)
       const [notice, setNotice] = useState(null)
       // Timestamp of the last successful context write; the Apply button turns
@@ -902,11 +872,8 @@ window.__ModuleLoader__.load({
       }, [open, highlight, visible, current === null ? '' : `${current.provider}/${current.model}`])
 
       useEffect(() => {
-        // A different hovered model (or closing/reopening) starts a clean
-        // draft; nothing is written until the Apply button confirms it.
+        // A different hovered model (or closing/reopening) clears the success flash.
         if (!open) return
-        setDraft('')
-        setDraftDirty(false)
         setApplyFlash(0)
         // eslint-disable-next-line react-hooks/exhaustive-deps
       }, [open, hoverKey])
@@ -921,7 +888,6 @@ window.__ModuleLoader__.load({
         setRailId(null)
         setHighlight(-1)
         setFlyIndex(-1)
-        setDraftDirty(false)
         setNotice(null)
         setApplyFlash(0)
         setView('picker')
@@ -979,18 +945,6 @@ window.__ModuleLoader__.load({
       const applyContext = (providerId, modelId, tokens) => {
         if (applying) return
         if (tokens === undefined) return
-        // Guard every path (preset chips, Enter in the custom field, restore):
-        // a window below the floor makes DSH's automatic compaction invalid.
-        if (tokens !== null) {
-          if (!Number.isInteger(tokens) || tokens < MIN_CUSTOM_CTX) {
-            showNotice('err', t('contextTooSmall'))
-            return
-          }
-          if (tokens > MAX_CUSTOM_CTX) {
-            showNotice('err', t('contextTooLarge'))
-            return
-          }
-        }
         if (capacity === undefined || capacity === null || typeof capacity.write !== 'function') {
           showNotice('err', t('failed', { message: 'settings writer unavailable' }))
           return
@@ -1004,8 +958,6 @@ window.__ModuleLoader__.load({
               showNotice('err', t('failed', { message: (result && result.message) || 'write refused' }))
               return
             }
-            setDraftDirty(false)
-            setDraft('')
             // Success is flashed on the flyout header (green context value with
             // a check) for a moment; no button and no overlay needed.
             setApplyFlash(Date.now())
@@ -1082,7 +1034,6 @@ window.__ModuleLoader__.load({
         if (view === 'team') return
         const inputRole = event.target instanceof HTMLInputElement ? event.target.getAttribute('data-mpp-input') : null
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-          if (inputRole === 'context') return
           event.preventDefault()
           moveHighlight(event.key === 'ArrowDown' ? 1 : -1)
           return
@@ -1092,17 +1043,6 @@ window.__ModuleLoader__.load({
             event.preventDefault()
             const row = visibleRef.current.flat[highlightRef.current]
             if (row !== undefined && highlightRef.current >= 0) chooseModel(row.group, row.model)
-          } else if (inputRole === 'context') {
-            event.preventDefault()
-            // The custom field commits on Enter (no Apply button any more).
-            const tokens = parseTokens(draft)
-            if (tokens === null) {
-              showNotice('err', t('contextInvalid'))
-              return
-            }
-            if (hoverGroup !== undefined && hoverModel !== undefined && !applying) {
-              applyContext(hoverGroup.id, hoverModel.id, tokens)
-            }
           }
         }
       }
@@ -1293,18 +1233,6 @@ window.__ModuleLoader__.load({
             h('span', { className: 'mpp-fieldLabel' }, t('context')),
             h('div', { className: 'mpp-chips' },
               h('div', { className: 'mpp-seg' }, ctxChips),
-              // Custom value commits on Enter; the presets write immediately.
-              h('input', {
-                className: 'mpp-input',
-                type: 'text',
-                inputMode: 'numeric',
-                spellCheck: false,
-                'data-mpp-input': 'context',
-                placeholder: t('contextPlaceholder'),
-                value: draft,
-                disabled: applying || !editable,
-                onChange: event => { setDraft(event.target.value); setDraftDirty(true) },
-              }),
             ),
           ),
         )
