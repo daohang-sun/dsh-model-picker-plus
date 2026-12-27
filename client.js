@@ -54,6 +54,9 @@ window.__ModuleLoader__.load({
       'effortDefault': '默认',
       'effortNone': '该模型未提供推理等级',
       'context': '上下文长度',
+      'sessionContext': '本会话',
+      'sessionContextHint': '只影响当前会话，切换对话互不影响',
+      'windowFailed': '设置上下文长度失败：{message}',
       'contextUnknown': '未知',
       'selectFailed': '切换模型失败：{message}',
       'reasoningTag': '推理',
@@ -90,6 +93,9 @@ window.__ModuleLoader__.load({
       'effortDefault': 'Default',
       'effortNone': 'This model exposes no reasoning levels',
       'context': 'Context',
+      'sessionContext': 'This session',
+      'sessionContextHint': 'Applies only to this conversation; other sessions keep their own window.',
+      'windowFailed': 'Could not set context window: {message}',
       'contextUnknown': 'Unknown',
       'selectFailed': 'Model switch failed: {message}',
       'reasoningTag': 'Reasoning',
@@ -141,6 +147,7 @@ window.__ModuleLoader__.load({
       'deepseek-account': 'DeepSeek',
       deepseek: 'DeepSeek',
     }
+    const CTX_PRESETS = [131072, 262144, 524288, 1048576]
     /** Leading model-name tokens that identify the vendor behind a resold model. */
     const VENDOR_PREFIXES = [
       ['deepseek', 'DeepSeek'], ['moonshot', 'Kimi'], ['kimi', 'Kimi'],
@@ -421,10 +428,12 @@ window.__ModuleLoader__.load({
 @keyframes mpp-label-in{from{opacity:0;transform:translateY(2px)}to{opacity:1;transform:none}}
 @keyframes mpp-body-in{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
 .mpp-detailHint{padding:2px 4px 4px;font-size:11px;line-height:15px;color:var(--dsw-alias-label-tertiary)}
+.mpp-metaOk{color:var(--dsw-alias-state-success-primary);font-weight:600}
 .mpp-detailHead{display:flex;align-items:baseline;gap:6px;min-height:20px;padding:0 4px;box-sizing:border-box}
 .mpp-detailName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;line-height:20px;font-weight:700;color:var(--dsw-alias-label-primary)}
 .mpp-field{display:flex;align-items:flex-start;gap:8px;min-height:28px;padding:0 4px}
 .mpp-fieldLabel{flex:0 0 56px;white-space:nowrap;padding-top:6px;font-size:11px;line-height:15px;color:var(--dsw-alias-label-tertiary)}
+.mpp-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px 4px;flex:1 1 auto;min-width:0}
 .mpp-seg{display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:var(--dsw-radius-md);background:var(--dsw-alias-interactive-bg-hover)}
 .mpp-segBtn{height:22px;padding:0 6px;border:.5px solid transparent;border-radius:var(--dsw-radius-sm);background:transparent;color:var(--dsw-alias-label-secondary);font-family:inherit;font-size:12px;line-height:18px;cursor:pointer;white-space:nowrap}
 .mpp-segBtn:hover:not(:disabled){color:var(--dsw-alias-label-primary)}
@@ -501,6 +510,7 @@ window.__ModuleLoader__.load({
       const load = props.load
       const select = props.select
       const capacity = props.capacity
+      const sessionWindow = props.sessionWindow
       const team = props.team
       const useProjection = props.useProjection
       const useSession = props.useSession
@@ -537,6 +547,11 @@ window.__ModuleLoader__.load({
       const [flyIndex, setFlyIndex] = useState(-1)
       const [caps, setCaps] = useState(null)
       const [capError, setCapError] = useState(null)
+      // Session-scoped context window: undefined while loading, null for the
+      // model's own capacity, a number for this conversation's override.
+      const [windowOverride, setWindowOverride] = useState(undefined)
+      const [windowApplying, setWindowApplying] = useState(false)
+      const [windowFlash, setWindowFlash] = useState(0)
       const [notice, setNotice] = useState(null)
 
       const rootRef = useRef(null)
@@ -685,6 +700,12 @@ window.__ModuleLoader__.load({
         return () => { clearTimeout(timer) }
       }, [notice])
 
+      useEffect(() => {
+        if (windowFlash === 0) return undefined
+        const timer = setTimeout(() => setWindowFlash(0), 1700)
+        return () => { clearTimeout(timer) }
+      }, [windowFlash])
+
       // The inject face is rebuilt on every slot render; keep the callbacks it
       // carries in refs so the open effect depends on `open` alone and a
       // directory refresh cannot drive an open/load/render loop.
@@ -692,6 +713,8 @@ window.__ModuleLoader__.load({
       loadRef.current = load
       const capacityRef = useRef(capacity)
       capacityRef.current = capacity
+      const sessionWindowRef = useRef(sessionWindow)
+      sessionWindowRef.current = sessionWindow
 
       const refreshCapacity = useCallback(() => {
         const reader = capacityRef.current
@@ -711,12 +734,32 @@ window.__ModuleLoader__.load({
           })
       }, [])
 
+      const refreshWindow = useCallback(() => {
+        const api = sessionWindowRef.current
+        if (api === undefined || api === null || typeof api.read !== 'function') {
+          setWindowOverride(null)
+          return
+        }
+        Promise.resolve()
+          .then(() => api.read())
+          .then(result => {
+            setWindowOverride(result !== null && typeof result === 'object' && typeof result.window === 'number' ? result.window : null)
+          })
+          .catch(() => { setWindowOverride(null) })
+      }, [])
+
+      useEffect(() => {
+        setWindowOverride(undefined)
+        setWindowFlash(0)
+      }, [props.sessionId])
+
       useEffect(() => {
         if (!open) return
         const refresh = loadRef.current
         if (typeof refresh === 'function') refresh()
         refreshCapacity()
-      }, [open, refreshCapacity])
+        refreshWindow()
+      }, [open, refreshCapacity, refreshWindow, props.sessionId])
 
       useEffect(() => {
         if (!open) return undefined
@@ -902,6 +945,32 @@ window.__ModuleLoader__.load({
         submit(selection)
       }
 
+      const applySessionWindow = tokens => {
+        if (windowApplying) return
+        const api = sessionWindowRef.current
+        if (api === undefined || api === null || typeof api.write !== 'function') {
+          showNotice('err', t('windowFailed', { message: 'session window service unavailable' }))
+          return
+        }
+        setWindowApplying(true)
+        Promise.resolve()
+          .then(() => api.write(tokens))
+          .then(result => {
+            setWindowApplying(false)
+            if (result === null || typeof result !== 'object' || result.ok !== true) {
+              showNotice('err', t('windowFailed', { message: (result && result.error && result.error.message) || 'write refused' }))
+              return
+            }
+            setWindowOverride(typeof result.window === 'number' ? result.window : null)
+            setWindowFlash(Date.now())
+            setNotice(null)
+          })
+          .catch(error => {
+            setWindowApplying(false)
+            showNotice('err', t('windowFailed', { message: error && error.message !== undefined ? error.message : String(error) }))
+          })
+      }
+
       const applyTeamMode = (enabled, onSuccess) => {
         if (teamPending) return
         if (team === undefined || team === null || typeof team.setEnabled !== 'function') {
@@ -1077,6 +1146,9 @@ window.__ModuleLoader__.load({
           const index = flatIndex
           const selected = current !== null && current.provider === section.group.id && current.model === model.id
           const cap = capacityOf(caps, section.group.id, model.id)
+          const shownCap = selected && typeof windowOverride === 'number'
+            ? windowOverride
+            : (cap !== null && cap !== undefined && cap.available ? cap.value : null)
           const pendingRow = state.pending !== null && state.pending.provider === section.group.id && state.pending.model === model.id
           rows.push(h('button', {
             key: `${section.group.id}/${model.id}`,
@@ -1092,8 +1164,8 @@ window.__ModuleLoader__.load({
             onClick: () => chooseModel(section.group, model),
           },
             h('span', { className: 'mpp-rowName' }, renderModelLabel(section.group, model, selected)),
-            cap !== null && cap !== undefined && cap.available && cap.value !== null && cap.value !== undefined
-              ? h('span', { className: 'mpp-meta' }, fmtTokens(cap.value))
+            shownCap !== null && shownCap !== undefined
+              ? h('span', { className: 'mpp-meta' }, fmtTokens(shownCap))
               : null,
             h('span', { className: 'mpp-check' },
               pendingRow ? h('span', { className: 'mpp-spin' }) : selected ? h(IconCheck, {}) : null),
@@ -1106,6 +1178,9 @@ window.__ModuleLoader__.load({
 
       let flyoutContent = null
       if (hoverGroup !== undefined && hoverModel !== undefined) {
+        const sessionWindowValue = typeof windowOverride === 'number'
+          ? windowOverride
+          : (hoverCap !== null && hoverCap.value !== null && hoverCap.value !== undefined ? hoverCap.value : null)
         const hoverDisplay = displayNameOf(hoverModel.name, hoverGroup.id)
         const chips = []
         if (hoverReasoning !== undefined) {
@@ -1127,11 +1202,29 @@ window.__ModuleLoader__.load({
             }, effortNameOf(level)))
           }
         }
+        const ctxChips = [
+          h('button', {
+            key: 'ctx-default', type: 'button',
+            className: `mpp-segBtn${windowOverride === null ? ' mpp-segBtnOn' : ''}`,
+            disabled: windowApplying,
+            title: t('sessionContextHint'),
+            onClick: () => applySessionWindow(null),
+          }, t('effortDefault')),
+        ]
+        for (const preset of CTX_PRESETS) {
+          ctxChips.push(h('button', {
+            key: `ctx-${preset}`, type: 'button',
+            className: `mpp-segBtn${windowOverride === preset ? ' mpp-segBtnOn' : ''}`,
+            disabled: windowApplying,
+            title: t('sessionContextHint'),
+            onClick: () => applySessionWindow(preset),
+          }, fmtTokens(preset)))
+        }
         flyoutContent = h('div', { key: hoverKey, className: 'mpp-flyoutBody' },
           h('div', { className: 'mpp-detailHead' },
             h('span', { className: 'mpp-detailName' }, labelText(hoverDisplay) || hoverModel.name),
-            hoverCap !== null && hoverCap.value !== null && hoverCap.value !== undefined
-              ? h('span', { className: 'mpp-meta' }, `${t('context')} ${fmtTokens(hoverCap.value)}`)
+            sessionWindowValue !== null && sessionWindowValue !== undefined
+              ? h('span', { className: `mpp-meta${windowFlash !== 0 ? ' mpp-metaOk' : ''}` }, `${t('context')} ${fmtTokens(sessionWindowValue)}${windowFlash !== 0 ? ' ✓' : ''}`)
               : null,
           ),
           h('div', { className: 'mpp-field' },
@@ -1139,6 +1232,12 @@ window.__ModuleLoader__.load({
             hoverReasoning === undefined
               ? h('span', { className: 'mpp-muted' }, t('effortNone'))
               : h('div', { className: 'mpp-seg' }, chips),
+          ),
+          h('div', { className: 'mpp-field' },
+            h('span', { className: 'mpp-fieldLabel', title: t('sessionContextHint') }, t('sessionContext')),
+            h('div', { className: 'mpp-chips' },
+              h('div', { className: 'mpp-seg' }, ctxChips),
+            ),
           ),
         )
       }
@@ -1383,6 +1482,37 @@ window.__ModuleLoader__.load({
         return buildCapacityIndex(nsView)
       }
 
+      // The Host half registers this small authenticated route; calls stay
+      // same-origin (the browser's session cookie authenticates them).
+      const SESSION_WINDOW_ROUTE = '/api/model-picker-plus/session-window'
+      const sessionWindowRequest = async (method, url, body) => {
+        const response = await fetch(url, {
+          method,
+          credentials: 'same-origin',
+          headers: body === undefined
+            ? { accept: 'application/json' }
+            : { accept: 'application/json', 'content-type': 'application/json' },
+          body: body === undefined ? undefined : JSON.stringify(body),
+        })
+        let parsed = null
+        try { parsed = await response.json() } catch (error) { parsed = null }
+        if (!response.ok || parsed === null || typeof parsed !== 'object' || parsed.ok !== true) {
+          const failure = parsed && typeof parsed === 'object' ? parsed.error : undefined
+          throw new Error((failure && (failure.message || failure.code)) || `HTTP ${response.status}`)
+        }
+        return parsed
+      }
+      const readSessionWindow = sessionId => sessionWindowRequest(
+        'GET',
+        `${SESSION_WINDOW_ROUTE}?sessionId=${encodeURIComponent(sessionId)}`,
+        undefined,
+      )
+      const writeSessionWindow = (sessionId, tokens) => sessionWindowRequest(
+        'POST',
+        SESSION_WINDOW_ROUTE,
+        tokens === null || tokens === undefined ? { sessionId, clear: true } : { sessionId, window: tokens },
+      )
+
       const settingsService = () => {
         let settings
         try { settings = ctx.remote.settings } catch (error) { settings = undefined }
@@ -1585,6 +1715,10 @@ window.__ModuleLoader__.load({
                     capacity: {
                       read: () => readCapacity(),
                     },
+                    sessionWindow: {
+                      read: () => readSessionWindow(sessionId),
+                      write: tokens => writeSessionWindow(sessionId, tokens),
+                    },
                   }
                 } catch (error) {
                   console.error('dsh-model-picker-plus: session directory unavailable', error)
@@ -1597,6 +1731,10 @@ window.__ModuleLoader__.load({
                     team: { setEnabled: async () => { throw new Error('agent teamwork service unavailable') } },
                     capacity: {
                       read: async () => ({ ns: null, provider: {} }),
+                    },
+                    sessionWindow: {
+                      read: async () => ({ ok: true, window: null }),
+                      write: async () => { throw new Error('session window service unavailable') },
                     },
                   }
                 }

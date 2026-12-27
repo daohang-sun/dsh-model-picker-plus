@@ -1,9 +1,9 @@
 {
   "name": "dsh-model-picker-plus",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
-  "description": "模型选择器增强：按供应商分组挑模型，名字更整洁，还能当场调上下文长度和推理等级，并保留智能体团队协作入口。 · Composer model picker with provider grouping, inline context-window / reasoning-effort controls, and the Agent teamwork entry.",
+  "description": "模型选择器增强：按供应商分组挑模型，名字更整洁，还能为当前会话单独设置上下文长度、切换推理等级，并保留智能体团队协作入口。 · Composer model picker with provider grouping, session-scoped context-window and reasoning-effort controls, and the Agent teamwork entry.",
   "license": "MIT",
   "author": "daohang-sun",
   "repository": {
@@ -29,6 +29,7 @@
   },
   "files": [
     "host.js",
+    "context-window.js",
     "index.js",
     "client.js",
     "cordis.patch.yml",

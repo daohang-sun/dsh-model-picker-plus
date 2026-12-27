@@ -1,17 +1,19 @@
 /**
  * Host half of dsh-model-picker-plus.
  *
- * The feature is the browser half (`client.js`): it shadows the composer's
- * `conversation.input.model` seat and edits reasoning effort plus context
- * window. That half leases the model-capability hints it needs in the
- * `llm-pi-ai` settings namespace, so nothing is applied while the plugin is
- * unloaded.
+ * The main UI is the browser half (`client.js`): it shadows the composer's
+ * `conversation.input.model` seat, switches reasoning effort and edits the
+ * per-session context window. The session window is served by
+ * `context-window.js` in this Host process; only its overrides live in the
+ * plugin's own JSON store. The browser half also leases the model-capability
+ * hints it needs in the `llm-pi-ai` settings namespace, so nothing is applied
+ * while the plugin is unloaded.
  *
  * Settings edits only reach the profile that is running — DSH writes
  * `profiles/<active>/cordis.patch.yml`. CC Switch, however, keeps the same
  * provider block mirrored into every profile and refuses to write when two
- * copies differ, so a context-window edit made from the picker makes CC Switch
- * report "provider differs between profiles".
+ * copies differ, so an `llm-pi-ai` edit (such as the capability lease) makes
+ * CC Switch report "provider differs between profiles".
  *
  * This half closes that gap: while the plugin is loaded it watches the active
  * profile's patch and copies the `llm-pi-ai` row (byte for byte) into the other
@@ -20,6 +22,7 @@
  */
 import { existsSync, readdirSync, readFileSync, watch, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { installSessionWindow } from './context-window.js'
 
 const ROW_ID = 'llm-pi-ai'
 const PATCH = 'cordis.patch.yml'
@@ -92,6 +95,14 @@ function mirrorRow(activeDir, log) {
 
 export function apply(ctx) {
   const log = message => console.info(`[dsh-model-picker-plus] ${message}`)
+
+  // Session-scoped context window: active in every profile (the mirroring
+  // half below needs a profile directory, this half does not).
+  try {
+    installSessionWindow(ctx, log)
+  } catch (error) {
+    log(`session window setup failed: ${error && error.message !== undefined ? error.message : String(error)}`)
+  }
 
   const activeDir = activeProfileDir()
   log(`apply pid=${process.pid} active=${activeDir === undefined ? 'unknown' : activeDir}`)
